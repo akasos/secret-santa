@@ -1,0 +1,82 @@
+import React from 'react';
+import { shallow } from 'enzyme';
+import GroupCreate from './GroupCreate';
+
+function renderGroupCreateComponent(args) {
+    return shallow(<GroupCreate/>)
+}
+
+describe('Create Groups', () => {
+
+    let component;
+    let groupNameInput;
+    let participantNameInput;
+    let participantEmailInput;
+
+    beforeEach(() => {
+        component = renderGroupCreateComponent();
+    });
+
+    it('should set `groupName` to the inputted value',() => {
+        groupNameInput = component.find(".group-name-input");
+        groupNameInput.simulate('change', { target: {value: "Family 1"}});
+        expect(component.state().groupName).toEqual("Family 1");
+    });
+
+    it('should set `participants[0]` name && email to the inputted values', () => {
+
+        participantNameInput = component.find(".participant-name").first();
+        participantEmailInput = component.find(".participant-email").first();
+
+        participantNameInput.simulate('change', {target: {value: 'Austin', name: 0}});
+        participantEmailInput.simulate('change', {target: {value: '123@gmail.com', name: 0}});
+
+        expect(component.state().participants[0].name).toEqual('Austin');
+        expect(component.state().participants[0].email).toEqual('123@gmail.com');
+
+    });
+
+    it('when `add-participant` is clicked, it should add another participant object in state', () => {
+        let button = component.find('.add-participant-btn');
+        button.simulate('click');
+        expect(component.state().participants.length).toEqual(3);
+    });
+
+    it('when `remove-participant` is clicked, it should remove a participant object from state', () => {
+        let button = component.find('.remove-participant-btn').first();
+        button.simulate('click');
+        expect(component.state().participants.length).toEqual(1);
+    });
+
+
+    it('should disable `remove-participant` when only two participant objects are in state', () => {
+       let button1 = component.find('.remove-participant-btn').first();
+       let button2 = component. find('.remove-participant-btn').at(1);
+       expect(button1.prop('disabled')).toEqual(true);
+       expect(button2.prop('disabled')).toEqual(true);
+
+    });
+
+    it('`remove-participant` should be enabled when more than 2 participant objects are in state', () => {
+        const componentState = component.state().participants;
+        component.setState({ participants: [...componentState, {name: '', email: ''}]});
+        let button1 = component.find('.remove-participant-btn').first();
+        let button2 = component. find('.remove-participant-btn').at(1);
+        expect(button1.prop('disabled')).toEqual(false);
+        expect(button2.prop('disabled')).toEqual(false);
+
+    });
+
+
+    it('should generate an error if a participants name is a `      ` string when trying to create a group', () => {
+        participantNameInput = component.find(".participant-name").first();
+        participantNameInput.simulate('change', {target: {value: '     ', name: 0}});
+        component.find('form').simulate('submit', { preventDefault: () => {}});
+        console.log(component.state())
+        expect(component.state().errors.length).toBe(1)
+    })
+
+
+
+
+});
