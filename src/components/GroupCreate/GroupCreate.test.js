@@ -1,9 +1,10 @@
 import React from 'react';
 import { shallow } from 'enzyme';
+import { createMemoryHistory } from 'history'
 import GroupCreate from './GroupCreate';
 
 function renderGroupCreateComponent(args) {
-    return shallow(<GroupCreate/>)
+    return shallow(<GroupCreate history={createMemoryHistory('/')}/>)
 }
 
 describe('Create Groups', () => {
@@ -67,14 +68,30 @@ describe('Create Groups', () => {
 
     });
 
-
     it('should generate an error if a participants name is a `      ` string when trying to create a group', () => {
         participantNameInput = component.find(".participant-name").first();
         participantNameInput.simulate('change', {target: {value: '     ', name: 0}});
         component.find('form').simulate('submit', { preventDefault: () => {}});
-        console.log(component.state())
+        console.log(component.state());
         expect(component.state().errors.length).toBe(1)
-    })
+    });
+
+    it('should generate an error if an invalid email is entered', () => {
+        participantEmailInput = component.find(".participant-email").first();
+        participantEmailInput.simulate('change', {target: {value: 'Not An Email', name: 0}});
+
+        participantNameInput = component.find(".participant-name").first();
+        participantNameInput.simulate('change', {target: {value: 'Austin', name: 0}});
+
+        component.find('form').simulate('submit', { preventDefault: () => {}});
+        expect(component.state().errors.length).toBe(1)
+    });
+
+    it("should take you to the home page when a group is create", () => {
+        global.window = { location: { pathname: null } };
+        component.find('form').simulate('submit', { preventDefault: () => {}});
+        expect(global.window.location.pathname).toEqual('/');
+    });
 
 
 

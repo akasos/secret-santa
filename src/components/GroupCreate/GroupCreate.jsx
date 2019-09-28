@@ -1,12 +1,13 @@
 import React from 'react';
 import Joi from 'joi';
+import './GroupCreate.css';
 
 class GroupCreate extends React.Component {
 
     state = {
         groupName: '',
         participants: [{name: '', email: ''}, {name: '', email: ''}],
-        errors: {}
+        errors: [],
     };
 
     schema = Joi.object({
@@ -15,12 +16,11 @@ class GroupCreate extends React.Component {
     });
 
 
-    validateInputs = () => {
-        const { participants } = this.state;
+    validateInputs = (participants) => {
         const errors = [];
         const options = {abortEarly: false};
         participants.forEach((participant, index) => {
-            if(participant.name !== '') {
+            if (participant.name !== '' || participant.email !== '') {
                 const error = {};
                 const {error: allErrors} = this.schema.validate(participant, options);
                 if (!allErrors) return;
@@ -34,25 +34,37 @@ class GroupCreate extends React.Component {
         return errors;
     };
 
+    hasError = (property, index) => {
+        const {errors} = this.state;
+        if (errors.length && errors[index]) {
+            if (errors[index].hasOwnProperty(property)) {
+                return 'red';
+            }
+        }
+    };
+
     onGroupNameChange = (event) => {
         this.setState({groupName: event.target.value})
     };
 
     onParticipantsChange = (property, event) => {
+        const {formBeenSubmitted, errors} = this.state;
         let index = event.target.name;
         let participants = [...this.state.participants];
         participants[index] = {...participants[index], [property]: event.target.value};
-        this.setState({participants});
+        this.setState({participants, formBeenSubmitted: false});
+
     };
 
     //maybe move to form class
     handleSubmit = (event) => {
         event.preventDefault();
-        const errors = this.validateInputs();
-       // console.log('erros', errors);
-        this.setState({ errors: errors || {} });
-        if (errors) return;
-         this.doSubmit();
+        const {participants, groupName} = this.state;
+
+        const errors = this.validateInputs(participants);
+        this.setState({errors: errors || [], formBeenSubmitted: true});
+        if (errors.length) return;
+        this.doSubmit();
 
     };
 
@@ -61,9 +73,8 @@ class GroupCreate extends React.Component {
     };
 
     addPerson = () => {
-      let participants = [...this.state.participants, {name: '', email: ''}];
-      this.setState({participants});
-
+        let participants = [...this.state.participants, {name: '', email: ''}];
+        this.setState({participants});
     };
 
     removePerson = (index) => {
@@ -71,9 +82,6 @@ class GroupCreate extends React.Component {
         participants.splice(index, 1);
         this.setState({participants});
     };
-
-
-
 
 
     render() {
@@ -100,17 +108,30 @@ class GroupCreate extends React.Component {
                             return (
                                 <tr key={index}>
                                     <td>{index + 1}</td>
-                                    <td><input className="participant-name" name={index} onChange={(event) => this.onParticipantsChange("name", event)} type="text" value={value.name}/></td>
-                                    <td><input className="participant-email" name={index} onChange={(event) => this.onParticipantsChange("email", event)} type="text" value={value.email}/></td>
-                                    <td><button disabled={participants.length <= 2} className="remove-participant-btn" onClick={() => this.removePerson(index)} type="button">Remove</button></td>
+                                    <td><input autoComplete="off"
+                                               className={`participant-name ${this.hasError("name", index)}`}
+                                               name={index}
+                                               onChange={(event) => this.onParticipantsChange("name", event)}
+                                               type="text" value={value.name}/></td>
+                                    <td><input autoComplete="off"
+                                               className={`participant-email ${this.hasError("email", index)}`}
+                                               name={index}
+                                               onChange={(event) => this.onParticipantsChange("email", event)}
+                                               type="text" value={value.email}/></td>
+                                    <td>
+                                        <button disabled={participants.length <= 2} className="remove-participant-btn"
+                                                onClick={() => this.removePerson(index)} type="button">Remove
+                                        </button>
+                                    </td>
                                 </tr>
                             );
                         })}
                         </tbody>
                     </table>
                     <div>
-                        <button className="add-participant-btn" onClick={this.addPerson} type="button">Add Person</button>
-                        <button className="create-group-btn" onClick={this.createGroup} type="submit">Create Group</button>
+                        <button className="add-participant-btn" onClick={this.addPerson} type="button">Add Person
+                        </button>
+                        <button className="create-group-btn" type="submit">Create Group</button>
                     </div>
                 </form>
             </div>
