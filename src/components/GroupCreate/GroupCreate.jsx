@@ -1,13 +1,16 @@
 import React from 'react';
 import Joi from 'joi';
-import './GroupCreate.css';
+import _ from 'lodash'
+import './GroupCreate.scss';
 
 class GroupCreate extends React.Component {
 
     state = {
-        groupName: '',
-        participants: [{name: '', email: ''}, {name: '', email: ''}],
-        errors: [],
+        group: {
+            groupName: '',
+            participants: [{name: '', email: ''}, {name: '', email: ''}],
+        },
+        errors: {},
     };
 
     schema = Joi.object({
@@ -16,9 +19,13 @@ class GroupCreate extends React.Component {
     });
 
 
-    validateInputs = (participants) => {
-        const errors = [];
+
+
+    validateInputs = (groupName, participants) => {
+        const errors = {};
         const options = {abortEarly: false};
+        if(groupName === '' || !(/.*\S.*/.test(groupName)))
+            errors.groupName = 'Please enter a group name';
         participants.forEach((participant, index) => {
             if (participant.name !== '' || participant.email !== '') {
                 const error = {};
@@ -36,66 +43,69 @@ class GroupCreate extends React.Component {
 
     hasError = (property, index) => {
         const {errors} = this.state;
-        if (errors.length && errors[index]) {
-            if (errors[index].hasOwnProperty(property)) {
-                return 'red';
+        if (errors[index]) {
+            if (index === 'groupName' || errors[index].hasOwnProperty(property)) {
+                return '_red';
             }
         }
+        return "";
     };
 
     onGroupNameChange = (event) => {
-        this.setState({groupName: event.target.value})
+        event.persist()
+        this.setState(prevState => ({group: {...prevState.group, groupName: event.target.value}}));
     };
 
     onParticipantsChange = (property, event) => {
-        const {formBeenSubmitted, errors} = this.state;
         let index = event.target.name;
-        let participants = [...this.state.participants];
+        let participants = [...this.state.group.participants];
         participants[index] = {...participants[index], [property]: event.target.value};
-        this.setState({participants, formBeenSubmitted: false});
+        this.setState(prevState => ({group: {...prevState.group, participants}}));
+
 
     };
 
     //maybe move to form class
     handleSubmit = (event) => {
         event.preventDefault();
-        const {participants, groupName} = this.state;
-
-        const errors = this.validateInputs(participants);
-        this.setState({errors: errors || [], formBeenSubmitted: true});
-        if (errors.length) return;
+        const {participants, groupName} = this.state.group;
+        const errors = this.validateInputs(groupName, participants);
+        this.setState({errors: errors || {}});
+        if (!_.isEmpty(errors)) return;
         this.doSubmit();
 
     };
 
     doSubmit = () => {
+        console.log("made");
         this.props.history.push("/");
     };
 
     addPerson = () => {
-        let participants = [...this.state.participants, {name: '', email: ''}];
-        this.setState({participants});
+        let participants = [...this.state.group.participants, {name: '', email: ''}];
+        this.setState(prevState => ({group: {...prevState.group, participants}}));
     };
 
     removePerson = (index) => {
-        let participants = [...this.state.participants];
+        let participants = [...this.state.group.participants];
         participants.splice(index, 1);
-        this.setState({participants});
+        this.setState(prevState => ({group: {...prevState.group, participants}}));
     };
 
 
     render() {
-        const {participants, groupName} = this.state
+        const {participants, groupName} = this.state.group;
         return (
             <div>
                 <h3>GroupCreate</h3>
                 <form onSubmit={this.handleSubmit}>
                     <label>
                         Group Name:
-                        <input className="group-name-input" onChange={this.onGroupNameChange} type="text"
+                        <input className={`group-name-input${this.hasError(null, "groupName")}`} onChange={this.onGroupNameChange} type="text"
                                value={groupName}/>
                     </label>
-                    <table>
+                    <table className="table">
+
                         <thead>
                         <tr>
                             <th>#</th>
@@ -109,12 +119,12 @@ class GroupCreate extends React.Component {
                                 <tr key={index}>
                                     <td>{index + 1}</td>
                                     <td><input autoComplete="off"
-                                               className={`participant-name ${this.hasError("name", index)}`}
+                                               className={`participant-name${this.hasError("name", index)}`}
                                                name={index}
                                                onChange={(event) => this.onParticipantsChange("name", event)}
                                                type="text" value={value.name}/></td>
                                     <td><input autoComplete="off"
-                                               className={`participant-email ${this.hasError("email", index)}`}
+                                               className={`participant-email${this.hasError("email", index)}`}
                                                name={index}
                                                onChange={(event) => this.onParticipantsChange("email", event)}
                                                type="text" value={value.email}/></td>

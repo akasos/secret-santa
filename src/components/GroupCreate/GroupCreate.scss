@@ -1,0 +1,23 @@
+.table {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.participant-name {
+  &_red {
+    border: 5px solid red;
+  }
+}
+
+.participant-email {
+  &_red {
+    border: 5px solid red;
+  }
+}
+
+.group-name-input {
+    &_red {
+         border: 5px solid red;
+     }
+}

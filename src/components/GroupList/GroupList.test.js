@@ -1,6 +1,7 @@
 import React from 'react';
-import {shallow} from 'enzyme';
 import GroupList from "./GroupList";
+import { Link } from 'react-router-dom';
+import {shallow} from 'enzyme'
 
 
 function renderGroupListComponent() {
@@ -15,9 +16,7 @@ describe('GroupList', () => {
     });
 
     it('should navigate to `/group/new` when the `add-group` link is clicked', () => {
-        global.window = {location: {pathname: null}};
-        component.find(".new-group").simulate('click');
-        expect(global.window.location.pathname).toEqual('/group/new');
+        expect(component.find(Link).props().to) .toEqual('/group/new');
     });
 
 });
