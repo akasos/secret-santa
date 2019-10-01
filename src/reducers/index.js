@@ -1,5 +1,6 @@
-import { combineReducers} from "redux";
+import GroupReducer from './groupReducer'
+import { combineReducers } from "redux";
 
 export default combineReducers({
-    test: () => 5
+   groups: GroupReducer
 });
