@@ -1,8 +1,8 @@
 import React from 'react';
 import Joi from 'joi';
 import _ from 'lodash'
-import { connect } from 'react-redux'
-import { groupCreate } from "../../actions";
+import {connect} from 'react-redux'
+import {groupCreate} from "../../actions";
 import './GroupCreate.scss';
 
 export class GroupCreate extends React.Component {
@@ -11,6 +11,7 @@ export class GroupCreate extends React.Component {
         groupName: '',
         participants: [{name: '', email: ''}, {name: '', email: ''}],
         errors: {},
+        formSubmitted: false
     };
 
     schema = Joi.object({
@@ -18,19 +19,17 @@ export class GroupCreate extends React.Component {
         email: Joi.string().email().allow('')
     });
 
-
     validateInputs = (groupName, participants) => {
         const errors = {};
         const options = {abortEarly: false};
         if (groupName === '' || !(/.*\S.*/.test(groupName)))
             errors.groupName = 'Please enter a group name';
 
-        const temp = participants.filter(participants => participants.name !== '');
+        const temp = participants.filter(participants => participants.name !== '' || participants.email !== '');
         if (temp.length === 0) {
             errors[0] = {name: `"name" must enter a participant`};
             return errors;
         }
-
         participants.forEach((participant, index) => {
             if (participant.name !== '' || participant.email !== '') {
                 const error = {};
@@ -44,6 +43,42 @@ export class GroupCreate extends React.Component {
             }
         });
         return errors;
+    };
+
+
+    validateGroupNameOnFormFail = (value) => {
+        console.log(value);
+        const {formSubmitted, errors} = this.state;
+        if (formSubmitted) {
+            if (!(/.*\S.*/.test(value))) {
+                errors.groupName = 'Please enter a group name';
+                this.setState({errors})
+            } else {
+                delete errors.groupName;
+                this.setState({errors})
+            }
+        }
+    };
+
+    /**TEST**/
+    validateParticipantOnFormFail = (value, index) => {
+        const {formSubmitted, errors } = this.state;
+        if (formSubmitted) {
+            if((index in errors) && errors[index].hasOwnProperty('name') && (/[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,3}/.test(value))){
+                delete errors[index].email;
+                this.setState({errors});
+            }
+        }
+    };
+
+    validateEmailOnFormFail = (value, index) => {
+        const {formSubmitted, errors } = this.state;
+        if (formSubmitted) {
+            if((index in errors) && errors[index].hasOwnProperty('email') && (/.*\S.*/.test(value))){
+                delete errors[index].email;
+                this.setState({errors});
+            }
+        }
     };
 
     hasError = (property, index) => {
@@ -62,7 +97,7 @@ export class GroupCreate extends React.Component {
         this.setState({groupName: event.target.value});
     };
 
-    onParticipantsChange = (property, event) => {
+    onParticipantsChange = (event, property) => {
         let index = event.target.name;
         let participants = [...this.state.participants];
         participants[index] = {...participants[index], [property]: event.target.value};
@@ -71,12 +106,12 @@ export class GroupCreate extends React.Component {
 
     };
 
-    //maybe move to form class
+//maybe move to form class
     handleSubmit = (event) => {
         event.preventDefault();
         const {participants, groupName} = this.state;
         const errors = this.validateInputs(groupName, participants);
-        this.setState({errors: errors || {}});
+        this.setState({errors: errors || {}, formSubmitted: true});
         if (!_.isEmpty(errors)) return;
         this.doSubmit();
 
@@ -111,6 +146,7 @@ export class GroupCreate extends React.Component {
                         Group Name:
                         <input className={`group-name-input${this.hasError(null, "groupName")}`}
                                onChange={this.onGroupNameChange} type="text"
+                               onBlur={(groupName) => this.validateGroupNameOnFormFail(groupName)}
                                value={groupName}/>
                     </label>
                     <table className="table">
@@ -130,12 +166,14 @@ export class GroupCreate extends React.Component {
                                     <td><input autoComplete="off"
                                                className={`participant-name${this.hasError("name", index)}`}
                                                name={index}
-                                               onChange={(event) => this.onParticipantsChange("name", event)}
+                                               onChange={(event) => this.onParticipantsChange(event, 'name')}
+                                               onBlur={() => this.validateParticipantOnFormFail(value.name, index)}
                                                type="text" value={value.name}/></td>
                                     <td><input autoComplete="off"
                                                className={`participant-email${this.hasError("email", index)}`}
                                                name={index}
-                                               onChange={(event) => this.onParticipantsChange("email", event)}
+                                               onChange={(event) => this.onParticipantsChange(event, 'email')}
+                                               onBlur={() => this.validateEmailOnFormFail(value.email, index)}
                                                type="text" value={value.email}/></td>
                                     <td>
                                         <button disabled={participants.length <= 2} className="remove-participant-btn"
@@ -159,5 +197,4 @@ export class GroupCreate extends React.Component {
 }
 
 
-
-export default connect(null, { groupCreate })(GroupCreate);
+export default connect(null, {groupCreate})(GroupCreate);
