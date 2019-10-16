@@ -47,7 +47,6 @@ export class GroupCreate extends React.Component {
 
 
     validateGroupNameOnFormFail = (value) => {
-        console.log(value);
         const {formSubmitted, errors} = this.state;
         if (formSubmitted) {
             if (!(/.*\S.*/.test(value))) {
@@ -60,12 +59,11 @@ export class GroupCreate extends React.Component {
         }
     };
 
-    /**TEST**/
     validateParticipantOnFormFail = (value, index) => {
         const {formSubmitted, errors } = this.state;
         if (formSubmitted) {
-            if((index in errors) && errors[index].hasOwnProperty('name') && (/[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,3}/.test(value))){
-                delete errors[index].email;
+            if((index in errors) && errors[index].hasOwnProperty('name') && (/.*\S.*/.test(value))){
+                delete errors[index].name;
                 this.setState({errors});
             }
         }
@@ -74,12 +72,13 @@ export class GroupCreate extends React.Component {
     validateEmailOnFormFail = (value, index) => {
         const {formSubmitted, errors } = this.state;
         if (formSubmitted) {
-            if((index in errors) && errors[index].hasOwnProperty('email') && (/.*\S.*/.test(value))){
+            if((index in errors) && errors[index].hasOwnProperty('email') && (/[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,3}/.test(value))){
                 delete errors[index].email;
                 this.setState({errors});
             }
         }
     };
+
 
     hasError = (property, index) => {
         const {errors} = this.state;
@@ -117,9 +116,16 @@ export class GroupCreate extends React.Component {
 
     };
 
+    //TODO - write test that check that certain properties are stripped
     doSubmit = () => {
         const formValues = {...this.state}
         delete formValues.errors;
+        delete formValues.formSubmitted;
+
+        formValues.participants = _.remove(formValues.participants, function (participant) {
+            return participant.name !== "";
+        });
+
         this.props.groupCreate(formValues);
         this.props.history.push("/");
     };
