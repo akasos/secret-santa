@@ -9,7 +9,13 @@ import GroupCreate from "../GroupCreate/GroupCreate";
 
 
 const mockStore = configureMockStore();
-const store = mockStore({});
+const store = mockStore({
+    groups:{}
+});
+
+jest.mock("react-router-dom/BrowserRouter", () => {
+    return ({ children }) => <div>{children}</div>;
+});
 
 const renderRoutesComponents = path =>
     mount(
@@ -22,11 +28,13 @@ const renderRoutesComponents = path =>
 describe("#routes", () => {
     it("renders home page on initial route", () => {
         const component = renderRoutesComponents("/");
+        console.log(component.debug());
         expect(component.find(GroupList)).toHaveLength(1);
     });
 
     it("renders about page for about", () => {
         const component = renderRoutesComponents("/group/new");
+        console.log(component.debug());
         expect(component.find(GroupCreate)).toHaveLength(1);
     });
 

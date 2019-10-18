@@ -5,11 +5,10 @@ import {GroupCreate} from './GroupCreate';
 function renderGroupCreateComponent(args) {
     const defaultProps = {
         groupCreate: jest.fn(),
-        history: jest.fn()
+        history: jest.fn
     };
     return shallow(<GroupCreate {...{...defaultProps, ...args}}/>)
 }
-
 
 describe('Create Groups', () => {
 
@@ -86,7 +85,7 @@ describe('Create Groups', () => {
 
     describe('Errors', () => {
 
-        it('should not submit the form no participants are enter', () => {
+        it('should not submit the form when no participants are entered', () => {
             groupNameInput = component.find(".group-name-input");
             groupNameInput.simulate('change', {target: {value: "Gucci"}, persist: jest.fn()});
             component.find('form').simulate('submit', {
@@ -136,6 +135,10 @@ describe('Create Groups', () => {
                 }
             });
             expect(component.state().errors).toHaveProperty('groupName');
+        });
+
+        it('should not allow duplicate names to be entered', () => {
+
         });
 
         //test className
@@ -203,7 +206,7 @@ describe('Create Groups', () => {
 
     });
 
-    it("should take you to the home page when a group is create", () => {
+    it("should take you to the home page when a group is created", () => {
         groupNameInput = component.find(".group-name-input");
         groupNameInput.simulate('change', {target: {value: "Family 1"}, persist: jest.fn()});
         participantNameInput = component.find(".participant-name").first();
