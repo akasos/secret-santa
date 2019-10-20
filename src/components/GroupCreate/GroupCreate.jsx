@@ -11,6 +11,7 @@ export class GroupCreate extends React.Component {
         groupName: '',
         participants: [{name: '', email: ''}, {name: '', email: ''}],
         errors: {},
+        duplicateIndexes: {},
         formSubmitted: false
     };
 
@@ -19,13 +20,14 @@ export class GroupCreate extends React.Component {
         email: Joi.string().email().allow('')
     });
 
+
     validateInputs = (groupName, participants) => {
         const errors = {};
         const options = {abortEarly: false};
         if (groupName === '' || !(/.*\S.*/.test(groupName)))
             errors.groupName = 'Please enter a group name';
 
-        const temp = participants.filter(participants => participants.name !== '' || participants.email !== '');
+        const temp = participants.filter(participant => participant.name !== '' || participant.email !== '');
         if (temp.length === 0) {
             errors[0] = {name: `"name" must enter a participant`};
             return errors;
@@ -42,7 +44,66 @@ export class GroupCreate extends React.Component {
                 errors[index] = error;
             }
         });
+
         return errors;
+    };
+
+
+    checkForDuplicates(participants, errors, ) {
+
+        const names = {};
+        const emails = {};
+
+        let namesArray = [];
+        let emailsArray = [];
+
+        let duplicateNames = [];
+        let duplicateEmails = [];
+
+        for (let i = 0; i < participants.length; i++) {
+            if (participants[i].name !== "") {
+                if (i in errors) {
+                    if (!errors[i].hasOwnProperty("name"))
+                        names[i] = {name: participants[i].name, index: i};
+                } else {
+                    names[i] = {name: participants[i].name, index: i};
+                }
+            }
+        }
+
+        for (let i = 0; i < participants.length; i++) {
+            if (participants[i].email !== "") {
+                if (i in errors) {
+                    if (!errors[i].hasOwnProperty("email"))
+                        emails[i] = {email: participants[i].email, index: i};
+                } else {
+                    emails[i] = {email: participants[i].email, index: i};
+                }
+            }
+        }
+
+        if(!(_.isEmpty(names))){
+             namesArray = Object.values(names);
+             duplicateNames = Object.values(namesArray.reduce((c, v) => {
+                 let k = v.name.toLowerCase();
+                 c[k] = c[k] || [];
+                 c[k].push(v);
+                 return c;
+             }, {})).reduce((c, v) => v.length > 1 ? c.concat(v) : c, []);
+
+        }
+
+        if(!(_.isEmpty(emails))){
+            emailsArray = Object.values(emails);
+            duplicateEmails = Object.values(emailsArray.reduce((c, v) => {
+                let k = v.email.toLowerCase();
+                c[k] = c[k] || [];
+                c[k].push(v);
+                return c;
+            }, {})).reduce((c, v) => v.length > 1 ? c.concat(v) : c, []);
+
+        }
+        return {name:duplicateNames.map(duplicateName => duplicateName.index), email: duplicateEmails.map(duplicateEmail => duplicateEmail.index)};
     };
 
 
@@ -60,32 +121,53 @@ export class GroupCreate extends React.Component {
     };
 
     validateParticipantOnFormFail = (value, index) => {
-        const {formSubmitted, errors } = this.state;
+        const {formSubmitted, errors, participants} = this.state;
         if (formSubmitted) {
-            if((index in errors) && errors[index].hasOwnProperty('name') && (/.*\S.*/.test(value))){
+            if ((index in errors) && errors[index].hasOwnProperty('name') && (/.*\S.*/.test(value))) {
                 delete errors[index].name;
                 this.setState({errors});
+                return
+            }
+            participants[index].name = value;
+            const temp = this.checkForDuplicates(participants, errors);
+            if ("name" in temp && !temp["name"].includes(index)) {
+                const result = temp.name.filter(t => t !== index);
+                this.setState({duplicateIndexes: {...temp, name: result}});
             }
         }
     };
 
     validateEmailOnFormFail = (value, index) => {
-        const {formSubmitted, errors } = this.state;
+        const {formSubmitted, errors, participants} = this.state;
         if (formSubmitted) {
-            if((index in errors) && errors[index].hasOwnProperty('email') && (/[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,3}/.test(value))){
+            if ((index in errors) && errors[index].hasOwnProperty('email') && (/[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,3}/.test(value))) {
                 delete errors[index].email;
                 this.setState({errors});
+                return;
+            }
+            participants[index].email = value;
+            const temp = this.checkForDuplicates(participants, errors);
+            if ("email" in temp && !temp["email"].includes(index)) {
+                const result = temp.email.filter(t => t !== index);
+                this.setState({duplicateIndexes: {...temp, email: result}});
             }
         }
     };
 
 
     hasError = (property, index) => {
-        const {errors} = this.state;
+        const {errors, duplicateIndexes} = this.state;
         if (errors[index]) {
             if (index === 'groupName' || errors[index].hasOwnProperty(property)) {
                 return '_red';
             }
+        }
+        if(property === 'name' && property in duplicateIndexes && duplicateIndexes[property].includes(index)){
+            return "_blue";
+        }
+
+        if(property === 'email' && property in duplicateIndexes && duplicateIndexes[property].includes(index)){
+            return "_blue";
         }
         return "";
     };
@@ -101,17 +183,15 @@ export class GroupCreate extends React.Component {
         let participants = [...this.state.participants];
         participants[index] = {...participants[index], [property]: event.target.value};
         this.setState({participants})
-
-
     };
 
-//maybe move to form class
     handleSubmit = (event) => {
         event.preventDefault();
         const {participants, groupName} = this.state;
         const errors = this.validateInputs(groupName, participants);
-        this.setState({errors: errors || {}, formSubmitted: true});
-        if (!_.isEmpty(errors)) return;
+        const duplicateIndexes = this.checkForDuplicates(participants, errors);
+        this.setState({errors: errors || {}, duplicateIndexes: duplicateIndexes || {}, formSubmitted: true});
+        if (!_.isEmpty(errors) || (duplicateIndexes.length >= 1)) return;
         this.doSubmit();
 
     };
@@ -201,6 +281,5 @@ export class GroupCreate extends React.Component {
         )
     }
 }
-
 
 export default connect(null, {groupCreate})(GroupCreate);

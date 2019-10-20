@@ -8,11 +8,17 @@
   &_red {
     border: 5px solid red;
   }
+  &_blue{
+    border: 5px solid blue;
+  }
 }
 
 .participant-email {
   &_red {
     border: 5px solid red;
+  }
+  &_blue{
+    border: 5px solid blue;
   }
 }
 
@@ -20,4 +26,7 @@
     &_red {
          border: 5px solid red;
      }
+  &_blue{
+    border: 5px solid blue;
+  }
 }

@@ -5,7 +5,7 @@ import {GroupCreate} from './GroupCreate';
 function renderGroupCreateComponent(args) {
     const defaultProps = {
         groupCreate: jest.fn(),
-        history: jest.fn
+        history: {push: jest.fn()}
     };
     return shallow(<GroupCreate {...{...defaultProps, ...args}}/>)
 }
@@ -19,19 +19,15 @@ describe('Create Groups', () => {
     let historyMock;
     let groupCreate;
 
-    beforeEach(() => {
-        historyMock = {push: jest.fn()};
-        groupCreate = jest.fn();
-        component = renderGroupCreateComponent({history: historyMock, groupCreate});
-    });
-
     it('should set `groupName` to the inputted value', () => {
+        component = renderGroupCreateComponent();
         groupNameInput = component.find(".group-name-input");
         groupNameInput.simulate('change', {target: {value: "Family 1"}, persist: jest.fn()});
         expect(component.state().groupName).toEqual("Family 1");
     });
 
     it('should set `participants[0]` name && email to the inputted values', () => {
+        component = renderGroupCreateComponent();
         participantNameInput = component.find(".participant-name").first();
         participantEmailInput = component.find(".participant-email").first();
 
@@ -44,12 +40,14 @@ describe('Create Groups', () => {
     });
 
     it('when `add-participant` is clicked, it should add another participant object in state', () => {
+        component = renderGroupCreateComponent();
         let button = component.find('.add-participant-btn');
         button.simulate('click');
         expect(component.state().participants.length).toEqual(3);
     });
 
     it('when `remove-participant` is clicked, it should remove a participant object from state', () => {
+        component = renderGroupCreateComponent();
         let button = component.find('.remove-participant-btn').first();
         button.simulate('click');
         expect(component.state().participants.length).toEqual(1);
@@ -57,6 +55,7 @@ describe('Create Groups', () => {
 
 
     it('should disable `remove-participant` when only two participant objects are in state', () => {
+        component = renderGroupCreateComponent();
         let button1 = component.find('.remove-participant-btn').first();
         let button2 = component.find('.remove-participant-btn').at(1);
         expect(button1.prop('disabled')).toEqual(true);
@@ -65,6 +64,7 @@ describe('Create Groups', () => {
     });
 
     it('`remove-participant` should be enabled when more than 2 participant objects are in state', () => {
+        component = renderGroupCreateComponent();
         const componentState = component.state().participants;
         component.setState({participants: [...componentState, {name: '', email: ''}]});
         let button1 = component.find('.remove-participant-btn').first();
@@ -75,6 +75,7 @@ describe('Create Groups', () => {
     });
 
     it('should setState `formSubmitted` to true when the form is submitted', () => {
+        component = renderGroupCreateComponent();
         component.find('form').simulate('submit', {
             preventDefault: () => {
             }
@@ -86,6 +87,7 @@ describe('Create Groups', () => {
     describe('Errors', () => {
 
         it('should not submit the form when no participants are entered', () => {
+            component = renderGroupCreateComponent();
             groupNameInput = component.find(".group-name-input");
             groupNameInput.simulate('change', {target: {value: "Gucci"}, persist: jest.fn()});
             component.find('form').simulate('submit', {
@@ -96,6 +98,7 @@ describe('Create Groups', () => {
         });
 
         it('should generate an error if a participants name is a `      ` string when trying to create a group', () => {
+            component = renderGroupCreateComponent();
             participantNameInput = component.find(".participant-name").first();
             participantNameInput.simulate('change', {target: {value: '     ', name: 0}});
             component.find('form').simulate('submit', {
@@ -106,6 +109,7 @@ describe('Create Groups', () => {
         });
 
         it('should generate an error if an invalid email is entered', () => {
+            component = renderGroupCreateComponent();
             participantEmailInput = component.find(".participant-email").first();
             participantEmailInput.simulate('change', {target: {value: 'Not An Email', name: 0}});
 
@@ -120,6 +124,7 @@ describe('Create Groups', () => {
         });
 
         it('should generate an error if an no group name is entered', () => {
+            component = renderGroupCreateComponent();
             component.find('form').simulate('submit', {
                 preventDefault: () => {
                 }
@@ -128,6 +133,7 @@ describe('Create Groups', () => {
         });
 
         it('should generate an error if an invalid group name is entered', () => {
+            component = renderGroupCreateComponent();
             groupNameInput = component.find(".group-name-input");
             groupNameInput.simulate('change', {target: {value: "     "}, persist: jest.fn()});
             component.find('form').simulate('submit', {
@@ -138,6 +144,15 @@ describe('Create Groups', () => {
         });
 
         it('should not allow duplicate names to be entered', () => {
+            const expected = {duplicateNames: true};
+            component = renderGroupCreateComponent();
+            component.setState({groupName: "Family", participants: [{name: 'Austin', email: ''}, {name: 'Austin', email: ''}]});
+            component.find('form').simulate('submit', {
+                preventDefault: () => {
+                }
+            });
+
+            expect(component.state().errors).toMatchObject(expected);
 
         });
 
@@ -146,6 +161,7 @@ describe('Create Groups', () => {
         describe('Validate Input After Errors Have Been Generated', () => {
 
             beforeEach(() => {
+                    component = renderGroupCreateComponent();
                     component.find('form').simulate('submit', {
                         preventDefault: () => {
                         }
