@@ -65,10 +65,11 @@ export class GroupCreate extends React.Component {
                 if (i in errors) {
                     if (!errors[i].hasOwnProperty("name"))
                         names[i] = {name: participants[i].name, index: i};
-                } else {
-                    names[i] = {name: participants[i].name, index: i};
                 }
+                else
+                    names[i] = {name: participants[i].name, index: i};
             }
+
         }
 
         for (let i = 0; i < participants.length; i++) {
@@ -76,10 +77,11 @@ export class GroupCreate extends React.Component {
                 if (i in errors) {
                     if (!errors[i].hasOwnProperty("email"))
                         emails[i] = {email: participants[i].email, index: i};
-                } else {
-                    emails[i] = {email: participants[i].email, index: i};
                 }
+                else
+                    emails[i] = {email: participants[i].email, index: i};
             }
+
         }
 
         if(!(_.isEmpty(names))){
@@ -191,7 +193,7 @@ export class GroupCreate extends React.Component {
         const errors = this.validateInputs(groupName, participants);
         const duplicateIndexes = this.checkForDuplicates(participants, errors);
         this.setState({errors: errors || {}, duplicateIndexes: duplicateIndexes || {}, formSubmitted: true});
-        if (!_.isEmpty(errors) || (duplicateIndexes.length >= 1)) return;
+        if (!_.isEmpty(errors) || duplicateIndexes.name.length >= 1 || duplicateIndexes.email.length >=1) return;
         this.doSubmit();
 
     };
