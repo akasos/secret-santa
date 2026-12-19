@@ -23,6 +23,7 @@ Requires Node.js 18 or newer.
 ```sh
 npm install
 npm run dev        # start the dev server
+npm run dev:phone  # same, but reachable from other devices on your Wi-Fi (e.g. your phone)
 npm test           # run the tests once (npm run test:watch to watch)
 npm run typecheck  # TypeScript check
 npm run build      # type-check and build to dist/
