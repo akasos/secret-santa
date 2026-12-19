@@ -1,1 +1,0 @@
-export const GROUP_CREATE = 'GROUP_CREATE';
