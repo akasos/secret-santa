@@ -39,3 +39,13 @@ src/
   lib/          draw (pairing algorithm), validation, id helper
   types.ts      Group, Participant, Assignment
 ```
+
+## Deploying to GitHub Pages
+
+Every push to `master` runs `.github/workflows/deploy.yml`, which tests, builds and publishes `dist/` to
+https://akasos.github.io/secret-santa/.
+
+One-time setup: in the repo go to **Settings → Pages → Build and deployment → Source** and choose **GitHub Actions**.
+
+The app is built with `base: '/secret-santa/'` in `vite.config.ts`. If you rename the repo, change that value too.
+`npm run dev` serves the app under `/secret-santa/` as well.
